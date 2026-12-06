@@ -1,4 +1,4 @@
-const types = { //coñazo historico btw
+let tipos = { 
     normal: {
         superEffective: [],
         notVeryEffective: ["rock", "steel"],
@@ -91,48 +91,68 @@ const types = { //coñazo historico btw
     }
 };
 
-function getMultiplier(attacker, defenderTypes) {
-    if (typeof defenderTypes === 'string') {
-        defenderTypes = [defenderTypes];
-    }
+window.onload = function () {
 
-    let totalMultiplier = 1;
+    document.getElementById("botonCalcular").addEventListener("click", calcular);
 
-    for (const defenderType of defenderTypes) {
-        const typeData = types[attacker];
-        if (!typeData) continue;
+    /*async function comprobante(nombre) {
+        let respuesta = await fetch(`https://pokeapi.co/api/v2/pokemon/${nombre}`);
+        return respuesta.ok;
+    }*/
 
-        if (typeData.superEffective.includes(defenderType)) {
-            totalMultiplier *= 2;
-        } else if (typeData.notVeryEffective.includes(defenderType)) {
-            totalMultiplier *= 0.5;
-        } else if (typeData.noEffect.includes(defenderType)) {
-            totalMultiplier *= 0;
+    async function obtenerTipo(nombre) {
+        // Pide los datos a la pokeAPi y devuelve sus tipos ["tipo1", "tipo2"] (si no existe devuelve null)
+        let respuesta = await fetch(`https://pokeapi.co/api/v2/pokemon/${nombre}`);
+        if (!respuesta.ok) {
+            return null;
         }
-    }
-
-    return totalMultiplier;
-}
-
-function getMultiplier(attacker, defenderTypes) {
-    if (typeof defenderTypes === 'string') {
-        defenderTypes = [defenderTypes];
-    }
-
-    let totalMultiplier = 1;
-
-    for (const defenderType of defenderTypes) {
-        const typeData = types[attacker];
-        if (!typeData) continue;
-
-        if (typeData.superEffective.includes(defenderType)) {
-            totalMultiplier *= 2;
-        } else if (typeData.notVeryEffective.includes(defenderType)) {
-            totalMultiplier *= 0.5;
-        } else if (typeData.noEffect.includes(defenderType)) {
-            totalMultiplier *= 0;
+        let datos = await respuesta.json();
+        let listaTipos = [];
+        for (let i = 0; i < datos.types.length; i++) {
+            listaTipos.push(datos.types[i].type.name);
         }
+        return listaTipos;
     }
 
-    return totalMultiplier;
+    function multiplicador(tipoAtacante, tiposDefensor) {
+        let mult = 1;
+        for (let i = 0; i < tiposDefensor.length; i++) {
+            if (tipos[tipoAtacante].superEffective.includes(tiposDefensor[i])) {
+                mult *= 2;
+            } else if (tipos[tipoAtacante].notVeryEffective.includes(tiposDefensor[i])) {
+                mult *= 0.5;
+            } else if (tipos[tipoAtacante].noEffect.includes(tiposDefensor[i])) {
+                mult *= 0;
+            }
+        }
+
+        return mult;
+    }
+
+    async function calcular () {
+        let pokemon1 = document.getElementById("pokemon1").value;
+        let pokemon2 = document.getElementById("pokemon2").value;
+        let tipos1 = await obtenerTipo(pokemon1.trim().toLowerCase());
+        let tipos2 = await obtenerTipo(pokemon2.trim().toLowerCase());
+
+        //let existe1 = await comprobante(pokemon1);
+        //let existe2 = await comprobante(pokemon2);
+
+        let texto = "";
+        for (let i = 0; i < tipos1.length; i++) {
+            let mult = multiplicador(tipos1[i], tipos2);
+            texto += `${tipos1[i]} contra ${pokemon2}: x${mult}<br>`;
+        }
+        if (!tipos1 || !tipos2) {
+            document.getElementById("solucion").innerHTML = "Error de pokemon, no encontrado";
+            return;
+        } else {
+            document.getElementById("solucion").innerHTML = texto;
+        }
+        /*if (tipos1 && tipos2) {    
+            document.getElementById("solucion").innerHTML=`<p>El pokemon 1 es ${pokemon1}<br>El pokemon 2 es ${pokemon2}</p>`
+        } else {
+            document.getElementById("solucion").innerHTML=`Error de pokemon, no encontrado`
+        }*/
+    }
 }
